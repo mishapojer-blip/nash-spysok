@@ -1,0 +1,8 @@
+{
+  "appId": "ua.nash.spysok",
+  "appName": "Наш список",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

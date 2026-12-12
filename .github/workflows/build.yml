@@ -1,0 +1,87 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  web:
+    # Версія для iPhone: GitHub Pages.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "window.APP_VERSION = ${{ github.run_number }};" > www/version.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Version and bundled Firebase
+        run: |
+          echo "window.APP_VERSION = ${{ github.run_number }};" > www/version.js
+          # У APK кладемо Firebase всередину, щоб застосунок запускався без інтернету.
+          mkdir www/vendor
+          for url in $(grep -o 'https://www.gstatic.com/firebasejs/[^"]*' www/index.html); do
+            curl -fsSL "$url" -o "www/vendor/${url##*/}"
+          done
+          sed -i -E 's#https://www.gstatic.com/firebasejs/[^/]+/#vendor/#' www/index.html
+
+      - name: Create Android project
+        run: |
+          npm install
+          npx cap add android
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for dir in $res/mipmap-*dpi; do
+            for name in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              cp www/icon-512.png "$dir/$name.png"
+            done
+          done
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "${{ github.run_number }}"/' android/app/build.gradle
+
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Missing KEYSTORE_BASE64 secret"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          cd android
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.p12" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=spysok \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+          cp app/build/outputs/apk/release/app-release.apk ../nash-spysok.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" nash-spysok.apk --title "Версія ${{ github.run_number }}" --generate-notes

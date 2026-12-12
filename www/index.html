@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Наш список">
+<title>Наш список</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">Покупки</h1>
+  <span id="status"></span>
+  <button id="openSettings" aria-label="Налаштування">⚙</button>
+</header>
+
+<main>
+  <div id="update" hidden></div>
+  <ul id="list"></ul>
+  <p id="empty">Тут поки порожньо</p>
+  <button id="clearDone" hidden>Прибрати виконані</button>
+</main>
+
+<footer>
+  <div id="who"></div>
+  <form id="addForm" autocomplete="off">
+    <input id="text" maxlength="200" enterkeyhint="send">
+    <button aria-label="Додати">+</button>
+  </form>
+  <nav>
+    <button data-list="shop">🛒 Покупки <b></b></button>
+    <button data-list="work">🔧 Справи <b></b></button>
+  </nav>
+</footer>
+
+<dialog id="settings">
+  <h2>Налаштування</h2>
+  <label>Твоє ім'я <input id="name1" maxlength="30"></label>
+  <label>Ім'я другої половинки <input id="name2" maxlength="30"></label>
+
+  <section id="syncBox">
+    <h3>Спільний список</h3>
+    <div id="notConfigured">Синхронізацію ще не налаштовано: список зберігається тільки на цьому телефоні.</div>
+    <div id="notJoined">
+      <button type="button" id="create">Створити спільний список</button>
+      <label>або встав код від другої половинки <input id="code" autocapitalize="off" spellcheck="false"></label>
+      <button type="button" id="join">Приєднатися</button>
+    </div>
+    <div id="joined">
+      <p>Код списку (нікому, крім своїх, не показуйте):</p>
+      <output id="myCode"></output>
+      <button type="button" id="copy">Скопіювати код</button>
+      <button type="button" id="leave">Від'єднати цей телефон</button>
+    </div>
+  </section>
+
+  <p class="ver">Версія <span id="version"></span></p>
+  <button type="button" id="closeSettings">Готово</button>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="version.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
