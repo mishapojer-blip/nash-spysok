@@ -6,7 +6,7 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--text); font: 17px/1.4 system-ui, sans-serif; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
 
 header { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; }
@@ -32,9 +32,10 @@ footer { background: var(--card); border-top: 1px solid var(--line); padding: 8p
 #who { display: flex; gap: 8px; overflow-x: auto; }
 #who button { border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; margin-bottom: 8px; white-space: nowrap; font-size: 15px; }
 #who button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-#addForm { display: flex; gap: 8px; }
-#text { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; }
-#addForm button { width: 50px; background: var(--accent); color: #fff; border-radius: 12px; font-size: 26px; }
+#addForm { display: flex; gap: 8px; align-items: flex-end; }
+#text { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; resize: none; max-height: 30dvh; }
+#text::placeholder { white-space: nowrap; }
+#addForm button { width: 50px; height: 48px; background: var(--accent); color: #fff; border-radius: 12px; font-size: 26px; }
 nav { display: flex; margin-top: 6px; }
 nav button { flex: 1; padding: 11px; color: var(--muted); }
 nav button.active { color: var(--accent); font-weight: 600; }

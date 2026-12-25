@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const titles = { shop: 'Покупки', work: 'Справи' };
-  const hints = { shop: 'Що купити?', work: 'Що зробити?' };
+  const hints = { shop: 'Що купити? Можна списком', work: 'Що зробити? Можна списком' };
 
   let items = [];
   let names = ['', ''];
@@ -65,12 +65,25 @@
 
   $('addForm').onsubmit = event => {
     event.preventDefault();
-    const text = $('text').value.trim();
-    if (!text) return;
-    store.add({ list, text, who: list === 'work' ? who : '', done: false, created: Date.now() });
+    // Кожен рядок стає окремим пунктом, тож можна вставити цілий список.
+    const lines = $('text').value.split('\n').map(line => line.trim().slice(0, 200)).filter(Boolean);
+    if (!lines.length) return;
+    const now = Date.now();
+    // Нові пункти зверху, тому першому рядку даємо найбільший час, щоб порядок зберігся.
+    lines.forEach((text, i) =>
+      store.add({ list, text, who: list === 'work' ? who : '', done: false, created: now - i }));
     $('text').value = '';
+    fit();
     $('text').focus();
   };
+
+  // Поле росте разом із текстом (висоту обмежено в style.css).
+  function fit() {
+    const field = $('text');
+    field.style.height = 'auto';
+    field.style.height = field.value ? field.scrollHeight + 2 + 'px' : '';
+  }
+  $('text').oninput = fit;
 
   document.querySelectorAll('nav button').forEach(button => {
     button.onclick = () => { list = button.dataset.list; Store.write('list', list); render(); };
