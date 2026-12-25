@@ -14,29 +14,37 @@
 </head>
 <body>
 <header>
-  <h1 id="title">Покупки</h1>
   <span id="status"></span>
   <button id="openSettings" aria-label="Налаштування">⚙</button>
+  <nav>
+    <button data-list="shop">🛒 Покупки <b></b></button>
+    <button data-list="work">🔧 Справи <b></b></button>
+  </nav>
 </header>
 
 <main>
   <div id="update" hidden></div>
-  <ul id="list"></ul>
+  <div id="list"></div>
   <p id="empty">Тут поки порожньо</p>
   <button id="clearDone" hidden>Прибрати виконані</button>
 </main>
 
 <footer>
+  <div id="groups"></div>
   <div id="who"></div>
   <form id="addForm" autocomplete="off">
     <textarea id="text" rows="1"></textarea>
     <button aria-label="Додати">+</button>
   </form>
-  <nav>
-    <button data-list="shop">🛒 Покупки <b></b></button>
-    <button data-list="work">🔧 Справи <b></b></button>
-  </nav>
 </footer>
+
+<dialog id="newGroup">
+  <form method="dialog" autocomplete="off">
+    <label>Назва списку <input id="groupName" maxlength="40" placeholder="Продукти на НР, Ліки…"></label>
+    <button value="ok">Створити</button>
+    <button value="" formnovalidate>Скасувати</button>
+  </form>
+</dialog>
 
 <dialog id="settings">
   <h2>Налаштування</h2>

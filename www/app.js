@@ -1,12 +1,15 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const titles = { shop: 'Покупки', work: 'Справи' };
-  const hints = { shop: 'Що купити? Можна списком', work: 'Що зробити? Можна списком' };
+  const hints = { shop: 'Додати в покупки…', work: 'Додати в справи…' };
+  const empty = { shop: 'Купувати нічого', work: 'Справ немає' };
 
   let items = [];
   let names = ['', ''];
   let list = Store.read('list', 'shop');
   let who = '';
+  // Блок (окремий список усередині розділу), куди зараз додаємо; '' = без назви.
+  const current = Store.read('group', {});
+  const folded = new Set(Store.read('folded', []));
   let code = Store.read('code', '');
   let store;
 
@@ -37,12 +40,13 @@
   }
 
   function render() {
-    $('title').textContent = titles[list];
+    document.body.dataset.list = list; // колір розділу, див. style.css
+    $('empty').textContent = empty[list];
     $('text').placeholder = hints[list];
 
     const shown = items.filter(i => i.list === list)
       .sort((a, b) => a.done - b.done || b.created - a.created);
-    $('list').replaceChildren(...shown.map(row));
+    renderList(shown);
     $('empty').hidden = shown.length > 0;
     $('clearDone').hidden = !shown.some(i => i.done);
 
@@ -63,6 +67,64 @@
     }));
   }
 
+  const groupOf = item => item.group || '';
+
+  // Пункти, розкладені по блоках. Блок із найновішим пунктом зверху, безіменний внизу.
+  function renderList(shown) {
+    const blocks = new Map();
+    [...shown].sort((a, b) => b.created - a.created).forEach(item => {
+      if (!blocks.has(groupOf(item))) blocks.set(groupOf(item), []);
+      blocks.get(groupOf(item)).push(item);
+    });
+    const named = [...blocks.keys()].filter(Boolean);
+    const order = blocks.has('') ? [...named, ''] : named;
+
+    $('list').replaceChildren(...order.map(name => {
+      const rows = blocks.get(name).sort((a, b) => a.done - b.done || b.created - a.created);
+      const section = el('section', {}, el('ul', {}, ...rows.map(row)));
+      if (!named.length) return section; // блоків ще немає: звичайний список
+      const key = list + '/' + name;
+      const left = rows.filter(i => !i.done).length;
+      const head = el('button', { type: 'button', className: 'head' },
+        el('span', { textContent: (folded.has(key) ? '▸ ' : '▾ ') + (name || 'Загальне') }),
+        el('b', { textContent: left ? String(left) : '✓' }));
+      head.onclick = () => {
+        folded.has(key) ? folded.delete(key) : folded.add(key);
+        Store.write('folded', [...folded]);
+        render();
+      };
+      section.firstChild.hidden = folded.has(key);
+      section.prepend(head);
+      return section;
+    }));
+
+    // Кнопки вибору блоку над полем вводу.
+    const picked = current[list] || '';
+    const names = [...new Set(items.filter(i => i.list === list).map(groupOf).concat(picked))].filter(Boolean);
+    const chip = (text, active, onclick) =>
+      el('button', { type: 'button', textContent: text, className: active ? 'active' : '', onclick });
+    $('groups').replaceChildren(
+      ...(names.length ? [chip('Загальне', !picked, () => pick(''))] : []),
+      ...names.map(name => chip(name, name === picked, () => pick(name))),
+      chip('＋ Новий список', false, () => {
+        $('groupName').value = '';
+        $('newGroup').returnValue = '';
+        $('newGroup').showModal();
+      }));
+  }
+
+  function pick(name) {
+    current[list] = name;
+    Store.write('group', current);
+    folded.delete(list + '/' + name);
+    render();
+  }
+
+  $('newGroup').onclose = () => {
+    const name = $('groupName').value.trim();
+    if ($('newGroup').returnValue === 'ok' && name) { pick(name); $('text').focus(); }
+  };
+
   $('addForm').onsubmit = event => {
     event.preventDefault();
     // Кожен рядок стає окремим пунктом, тож можна вставити цілий список.
@@ -70,8 +132,12 @@
     if (!lines.length) return;
     const now = Date.now();
     // Нові пункти зверху, тому першому рядку даємо найбільший час, щоб порядок зберігся.
+    // Перший рядок із двокрапкою («Ліки:») називає блок для решти.
+    if (lines.length > 1 && lines[0].endsWith(':')) pick(lines.shift().slice(0, -1).trim().slice(0, 40));
+    const group = current[list] || '';
+    folded.delete(list + '/' + group);
     lines.forEach((text, i) =>
-      store.add({ list, text, who: list === 'work' ? who : '', done: false, created: now - i }));
+      store.add({ list, text, group, who: list === 'work' ? who : '', done: false, created: now - i }));
     $('text').value = '';
     fit();
     $('text').focus();
