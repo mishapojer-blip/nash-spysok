@@ -35,8 +35,52 @@
     const label = el('label', {}, check, el('span', { textContent: item.text }));
     if (item.who) label.append(el('em', { textContent: item.who }));
     const del = el('button', { textContent: '✕', ariaLabel: 'Видалити' });
-    del.onclick = () => store.remove([item.id]);
-    return el('li', { className: item.done ? 'done' : '' }, label, del);
+    del.onclick = () => remove(item);
+    const li = el('li', { className: item.done ? 'done' : '' }, label, del);
+    swipeable(li, () => remove(item));
+    return li;
+  }
+
+  // Свайп вліво видаляє пункт.
+  function swipeable(li, onDelete) {
+    let x, y, dx = 0, moved = false;
+    li.onpointerdown = e => { x = e.clientX; y = e.clientY; dx = 0; moved = false; };
+    li.onpointermove = e => {
+      if (x === undefined) return;
+      if (!moved) {
+        const across = Math.abs(e.clientX - x), down = Math.abs(e.clientY - y);
+        if (across < 10 || across < down) return; // це дотик або гортання списку
+        moved = true;
+        li.setPointerCapture(e.pointerId);
+      }
+      dx = Math.min(0, e.clientX - x);
+      li.style.transform = `translateX(${dx}px)`;
+      li.classList.toggle('deleting', -dx > li.offsetWidth * .35);
+    };
+    li.onpointerup = () => {
+      x = undefined;
+      if (li.classList.contains('deleting')) return onDelete();
+      li.style.transform = '';
+    };
+    li.onpointercancel = () => { x = undefined; li.style.transform = ''; li.classList.remove('deleting'); };
+    // щоб свайп не поставив заодно галочку
+    li.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  }
+
+  // Свайпнути можна випадково, тому кілька секунд даємо повернути.
+  let undoTimer;
+  function remove(item) {
+    store.remove([item.id]);
+    const button = el('button', { type: 'button', textContent: `Видалено «${item.text}». Повернути` });
+    button.onclick = () => {
+      const { id, ...copy } = item;
+      store.add(copy);
+      $('undo').hidden = true;
+    };
+    $('undo').replaceChildren(button);
+    $('undo').hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { $('undo').hidden = true; }, 5000);
   }
 
   function render() {
@@ -94,7 +138,9 @@
         render();
       };
       section.firstChild.hidden = folded.has(key);
-      section.prepend(head);
+      const plus = el('button', { type: 'button', className: 'plus', textContent: '＋', ariaLabel: 'Додати в ' + (name || 'Загальне') });
+      plus.onclick = () => { pick(name); $('text').focus(); };
+      section.prepend(el('div', { className: 'head-row' }, head, plus));
       return section;
     }));
 

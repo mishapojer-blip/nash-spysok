@@ -18,15 +18,21 @@ header { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items:
 main { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
 ul { list-style: none; }
 li { display: flex; align-items: center; background: var(--card); border-radius: 12px; margin-bottom: 8px; }
-li label { flex: 1; display: flex; align-items: center; gap: 12px; padding: 13px 0 13px 14px; min-width: 0; }
+li label { flex: 1; display: flex; align-items: center; gap: 12px; padding: 15px 0 15px 14px; min-width: 0; }
 li input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
 li span { flex: 1; overflow-wrap: anywhere; }
 li em { font-style: normal; font-size: 13px; color: var(--accent); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; }
+li { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+li.deleting { background: #c0453b; color: #fff; }
 li button { color: var(--muted); width: 46px; height: 46px; }
+li.deleting button { color: #fff; }
 li.done { opacity: .5; }
 li.done span { text-decoration: line-through; }
 #list section { margin-bottom: 6px; }
-#list .head { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 6px; font-weight: 700; color: var(--accent); text-align: left; }
+#list .head-row { display: flex; align-items: center; gap: 6px; }
+#list .plus { width: 44px; height: 38px; margin-bottom: 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--accent); font-size: 20px; }
+#list .head { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 8px 6px; font-weight: 700; color: var(--accent); text-align: left; }
+#undo button { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); }
 #empty { text-align: center; color: var(--muted); margin-top: 60px; }
 #clearDone { display: block; margin: 8px auto; padding: 10px 16px; color: var(--muted); }
 #update button { width: 100%; background: var(--accent); color: #fff; border-radius: 12px; padding: 13px; margin-bottom: 10px; }
