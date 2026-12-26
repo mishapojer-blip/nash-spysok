@@ -3,6 +3,6 @@
   "appName": "Наш список",
   "webDir": "www",
   "android": {
-    "adjustMarginsForEdgeToEdge": "auto"
+    "adjustMarginsForEdgeToEdge": "disable"
   }
 }

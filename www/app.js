@@ -5,6 +5,8 @@
 
   let items = [];
   let names = ['', ''];
+  let freq = {};
+  let inStore = Store.read('inStore', false);
   let list = Store.read('list', 'shop');
   let who = '';
   // Блок (окремий список усередині розділу), куди зараз додаємо; '' = без назви.
@@ -16,10 +18,12 @@
   function connect() {
     store?.close();
     items = [];
+    freq = {};
     store = Store.open(code,
       next => { items = next; render(); },
       next => { names = next; render(); },
-      text => { $('status').textContent = text; });
+      text => { $('status').textContent = text; },
+      next => { freq = next; render(); });
     render();
   }
 
@@ -44,7 +48,7 @@
   // Свайп вліво видаляє пункт.
   function swipeable(li, onDelete) {
     let x, y, dx = 0, moved = false;
-    li.onpointerdown = e => { x = e.clientX; y = e.clientY; dx = 0; moved = false; };
+    li.onpointerdown = e => { if (document.body.classList.contains('store')) return; x = e.clientX; y = e.clientY; dx = 0; moved = false; };
     li.onpointermove = e => {
       if (x === undefined) return;
       if (!moved) {
@@ -91,6 +95,13 @@
     const shown = items.filter(i => i.list === list)
       .sort((a, b) => a.done - b.done || b.created - a.created);
     renderList(shown);
+    renderFrequent();
+
+    const shopping = list === 'shop';
+    $('storeMode').hidden = !shopping;
+    $('storeMode').textContent = inStore ? '✓ Вийти з магазину' : '🛍 У магазині';
+    document.body.classList.toggle('store', shopping && inStore);
+    keepAwake(shopping && inStore);
     $('empty').hidden = shown.length > 0;
     $('clearDone').hidden = !shown.some(i => i.done);
 
@@ -159,6 +170,48 @@
       }));
   }
 
+  // Те, що купують найчастіше і чого зараз немає серед некуплених.
+  function renderFrequent() {
+    const open = new Set(items.filter(i => i.list === 'shop' && !i.done).map(i => i.text.toLowerCase()));
+    const top = list !== 'shop' ? [] : Object.values(freq)
+      .filter(f => f.text && !open.has(f.text.toLowerCase()))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 10);
+    $('frequent').replaceChildren(...top.map(f =>
+      el('button', { type: 'button', textContent: '+ ' + f.text, onclick: () => add([f.text]) })));
+  }
+
+  // Додає пункти у вибраний блок поточного розділу.
+  function add(lines) {
+    const group = current[list] || '';
+    folded.delete(list + '/' + group);
+    const now = Date.now();
+    // Нові пункти зверху, тому першому рядку даємо найбільший час, щоб порядок зберігся.
+    lines.forEach((text, i) => {
+      store.add({ list, text, group, who: list === 'work' ? who : '', done: false, created: now - i });
+      if (list === 'shop') store.bump(text);
+    });
+  }
+
+  // Екран не гасне: в APK це плагін, у браузері й на iPhone — Wake Lock.
+  let awake = false, wakeLock = null;
+  async function keepAwake(on) {
+    if (on === awake) return;
+    awake = on;
+    try {
+      const plugin = window.Capacitor?.Plugins?.KeepAwake;
+      if (plugin) await (on ? plugin.keepAwake() : plugin.allowSleep());
+      else if (on) wakeLock = await navigator.wakeLock?.request('screen');
+      else await wakeLock?.release();
+    } catch { /* телефон не дозволив: режим працює і без цього */ }
+  }
+  // Браузер знімає блокування, коли застосунок згорнули: просимо знову.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && awake) { awake = false; keepAwake(true); }
+  });
+
+  $('storeMode').onclick = () => { inStore = !inStore; Store.write('inStore', inStore); render(); };
+
   function pick(name) {
     current[list] = name;
     Store.write('group', current);
@@ -176,14 +229,9 @@
     // Кожен рядок стає окремим пунктом, тож можна вставити цілий список.
     const lines = $('text').value.split('\n').map(line => line.trim().slice(0, 200)).filter(Boolean);
     if (!lines.length) return;
-    const now = Date.now();
-    // Нові пункти зверху, тому першому рядку даємо найбільший час, щоб порядок зберігся.
     // Перший рядок із двокрапкою («Ліки:») називає блок для решти.
     if (lines.length > 1 && lines[0].endsWith(':')) pick(lines.shift().slice(0, -1).trim().slice(0, 40));
-    const group = current[list] || '';
-    folded.delete(list + '/' + group);
-    lines.forEach((text, i) =>
-      store.add({ list, text, group, who: list === 'work' ? who : '', done: false, created: now - i }));
+    add(lines);
     $('text').value = '';
     fit();
     $('text').focus();

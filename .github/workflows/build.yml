@@ -57,6 +57,7 @@ jobs:
         run: |
           npm install
           npx cap add android
+          cp native/MainActivity.java android/app/src/main/java/ua/nash/spysok/MainActivity.java
           res=android/app/src/main/res
           rm -rf $res/mipmap-anydpi-v26
           for dir in $res/mipmap-*dpi; do

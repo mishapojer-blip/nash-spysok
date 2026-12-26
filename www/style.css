@@ -33,11 +33,21 @@ li.done span { text-decoration: line-through; }
 #list .plus { width: 44px; height: 38px; margin-bottom: 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--accent); font-size: 20px; }
 #list .head { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 8px 6px; font-weight: 700; color: var(--accent); text-align: left; }
 #undo button { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); }
+#storeMode { margin-right: auto; padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 14px; }
+body.store #storeMode { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* У магазині: великі рядки, нічого зайвого, щоб не видалити випадково. */
+body.store footer, body.store li button, body.store #list .plus { display: none; }
+body.store li { font-size: 23px; }
+body.store li label { padding: 22px 14px; gap: 16px; }
+body.store li input { width: 32px; height: 32px; }
+body.store main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 #empty { text-align: center; color: var(--muted); margin-top: 60px; }
 #clearDone { display: block; margin: 8px auto; padding: 10px 16px; color: var(--muted); }
 #update button { width: 100%; background: var(--accent); color: #fff; border-radius: 12px; padding: 13px; margin-bottom: 10px; }
 
 footer { background: var(--card); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+#frequent { display: flex; gap: 8px; overflow-x: auto; }
+#frequent button { border: 1px dashed var(--accent); color: var(--accent); border-radius: 99px; padding: 5px 12px; margin-bottom: 8px; white-space: nowrap; font-size: 15px; }
 #who, #groups { display: flex; gap: 8px; overflow-x: auto; }
 #who button, #groups button { border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; margin-bottom: 8px; white-space: nowrap; font-size: 15px; }
 #who button.active, #groups button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
